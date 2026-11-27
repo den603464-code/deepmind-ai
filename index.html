@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>DeepMind — AI Chat</title>
+<style>
+:root{--bg:#090d16;--panel:#101725;--panel2:#151e2f;--line:#253249;--text:#eaf1ff;--muted:#91a0b8;--blue:#6aa9ff;--cyan:#7be4ff;--accent:#4c91ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#142b4c 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button{color:inherit;font:inherit;cursor:pointer;border:0} .app{height:100dvh;display:flex;overflow:hidden}
+.sidebar{width:270px;background:rgba(10,15,25,.86);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;transition:.3s}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:18px;letter-spacing:.2px;padding:4px 2px}
+.logo{width:35px;height:35px;border-radius:12px;background:linear-gradient(140deg,#5d9bff,#8b7bff);display:grid;place-items:center;box-shadow:0 0 24px #4e8dff55}
+.logo svg{width:22px}
+.newchat{background:linear-gradient(110deg,#3b7df0,#587dff);padding:12px;border-radius:13px;font-weight:650;box-shadow:0 8px 22px #3876e933;transition:.2s}
+.newchat:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.section-label{font-size:11px;color:#71819b;letter-spacing:1.4px;text-transform:uppercase;padding:4px 8px}
+.history{display:flex;flex-direction:column;gap:5px;overflow:auto}
+.history-item{padding:10px 11px;border-radius:10px;color:#b5c2d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:transparent;text-align:left}
+.history-item:hover,.history-item.active{background:#182337;color:white}
+.sidebottom{margin-top:auto;display:flex;flex-direction:column;gap:7px}
+.sidebtn{display:flex;gap:10px;align-items:center;padding:11px;border-radius:10px;color:#aab8cd;background:transparent;text-align:left}.sidebtn:hover{background:#172235;color:white}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+.topbar{height:62px;border-bottom:1px solid #202b3d;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#0a101acc;backdrop-filter:blur(16px)}
+.model{display:flex;align-items:center;gap:7px;font-weight:650}.badge{font-size:11px;color:#a4c7ff;border:1px solid #31527b;background:#14243b;padding:3px 7px;border-radius:20px}
+.topright{display:flex;gap:8px}.iconbtn{width:38px;height:38px;border:1px solid #26344a;background:#111a29;border-radius:11px;display:grid;place-items:center;color:#b9c9df}.iconbtn:hover{background:#1b2b43}
+.content{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:28px 20px 20px}
+.welcome{margin:auto 0;max-width:760px;width:100%;text-align:center;animation:rise .65s ease}
+.heroicon{width:74px;height:74px;margin:0 auto 18px;border-radius:25px;background:linear-gradient(145deg,#244e8a,#32477c 60%,#7166c7);display:grid;place-items:center;box-shadow:0 0 55px #4c90ff30;animation:float 4s ease-in-out infinite}
+.heroicon svg{width:40px;height:40px}
+h1{font-size:clamp(26px,4vw,36px);margin:0 0 10px;letter-spacing:-.7px} .subtitle{color:var(--muted);margin:0 auto 30px}
+.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;text-align:left}
+.suggest{border:1px solid #26364d;background:linear-gradient(140deg,#121d2c,#101725);padding:15px;border-radius:15px;transition:.2s;min-height:86px}
+.suggest:hover{transform:translateY(-3px);border-color:#477bc2;background:#17253a}
+.suggest strong{display:block;font-size:14px;margin-bottom:4px}.suggest span{color:#91a2bc;font-size:13px}
+.messages{width:100%;max-width:790px;display:flex;flex-direction:column;gap:20px;padding-bottom:24px}
+.msg{display:flex;gap:11px;animation:rise .28s ease}.avatar{width:32px;height:32px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;font-size:14px;background:#18263c;color:#8fbaff}
+.msg.user{justify-content:flex-end}.msg.user .avatar{order:2;background:#284f8c;color:white}
+.bubble{max-width:min(83%,680px);padding:12px 15px;border:1px solid #263449;border-radius:16px;background:#111a28;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user .bubble{background:linear-gradient(135deg,#1d3c68,#234a7c);border-color:#315b8e;border-radius:16px 5px 16px 16px}
+.msg.assistant .bubble{border-radius:5px 16px 16px 16px}
+.actions{display:flex;gap:8px;margin-top:8px}.smallaction{background:transparent;color:#73859e;font-size:12px;padding:3px 5px}.smallaction:hover{color:#c6d9f5}
+.typing{display:flex;gap:4px;padding:6px 2px}.typing i{width:6px;height:6px;border-radius:50%;background:#79aaff;animation:dot 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.composer-wrap{padding:12px 18px 17px;background:linear-gradient(transparent,#090d16 25%);display:flex;justify-content:center}
+.composer{width:min(790px,100%);border:1px solid #2a3a53;background:#121b2a;border-radius:19px;padding:11px 12px 10px;box-shadow:0 12px 38px #0005;transition:.2s}
+.composer:focus-within{border-color:#548ce0;box-shadow:0 0 0 3px #4c91ff1a,0 12px 38px #0005}
+textarea{width:100%;resize:none;min-height:42px;max-height:140px;border:0;outline:0;background:transparent;color:white;font:15px system-ui;padding:5px 4px}
+textarea::placeholder{color:#71819a}
+.comp-row{display:flex;justify-content:space-between;align-items:center}.tools{display:flex;gap:6px}.tool{padding:7px 10px;border-radius:10px;background:transparent;color:#91a2bb;font-size:13px}.tool:hover,.tool.on{background:#1c2b42;color:#c5dcff}.send{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#5798ff,#6d79ff);display:grid;place-items:center;box-shadow:0 5px 16px #4986ff40}.send:disabled{opacity:.45}
+.disclaimer{text-align:center;color:#53627a;font-size:11px;margin-top:8px}
+.overlay{position:fixed;inset:0;background:#0008;backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.overlay.show{display:flex}
+.modal{width:min(420px,100%);background:#121b2a;border:1px solid #2b3b52;border-radius:20px;padding:20px;box-shadow:0 25px 90px #0008;animation:rise .2s ease}
+.modal h2{margin:0 0 16px}.setting{padding:12px 0;border-bottom:1px solid #243247;display:flex;justify-content:space-between;align-items:center;color:#c4d1e4}.setting small{display:block;color:#8090a9;font-size:12px}.close{float:right;background:#202c40;border-radius:9px;padding:6px 10px}
+.switch{width:42px;height:24px;border-radius:20px;background:#314158;padding:3px}.switch:after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;transition:.2s}.switch.on{background:#5089e5}.switch.on:after{transform:translateX(18px)}
+.mobilemenu{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes dot{0%,80%,100%{transform:scale(.6);opacity:.5}40%{transform:scale(1);opacity:1}}
+@media(max-width:720px){.sidebar{position:absolute;z-index:5;height:100%;left:-285px;box-shadow:0 20px 60px #0008}.sidebar.open{left:0}.mobilemenu{display:grid}.topbar{padding:0 12px}.content{padding:22px 13px}.suggestions{grid-template-columns:1fr}.suggest{min-height:70px}.composer-wrap{padding:8px 10px 12px}.bubble{max-width:88%}.brand{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 3 4.5 7.3v9.4L12 21l7.5-4.3V7.3L12 3Z"/><path d="m8 9 4 2 4-2M12 11v5"/></svg></div> DeepMind <span style="color:#7d9ec9;font-size:12px">AI</span></div>
+ <button class="newchat" onclick="newChat()">＋ &nbsp; Новый чат</button>
+ <div class="section-label">История</div><div class="history" id="history"></div>
+ <div class="sidebottom">
+ <button class="sidebtn" onclick="openSettings()">⚙️ Настройки</button>
+ <button class="sidebtn" onclick="showAbout()">✦ О приложении</button>
+ </div>
+</aside>
+<main class="main">
+ <header class="topbar"><div style="display:flex;align-items:center;gap:10px"><button class="iconbtn mobilemenu" onclick="toggleSide()">☰</button><div class="model">DeepMind Chat <span class="badge">DEMO</span></div></div><div class="topright"><button class="iconbtn" title="Новый чат" onclick="newChat()">＋</button><button class="iconbtn" title="Настройки" onclick="openSettings()">⚙</button></div></header>
+ <section class="content" id="content">
+  <div class="welcome" id="welcome">
+   <div class="heroicon"><svg viewBox="0 0 48 48" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 9 13.5v21L24 43l15-8.5v-21L24 5Z"/><path d="m16 18 8 4 8-4M24 22v10"/><path d="M7 8 4 5m37 3 3-3M5 42l4-3m34 3-4-3"/></svg></div>
+   <h1>Чем займёмся сегодня?</h1><p class="subtitle">Спроси что угодно. Давай разберёмся вместе.</p>
+   <div class="suggestions">
+    <button class="suggest" onclick="suggest('Придумай интересную игру для телефона')"><strong>🎮 Придумать игру</strong><span>Идеи, механики и сюжет</span></button>
+    <button class="suggest" onclick="suggest('Объясни сложную тему простыми словами')"><strong>💡 Разобраться в теме</strong><span>Объяснение без лишней сложности</span></button>
+    <button class="suggest" onclick="suggest('Напиши красивую историю про приключение')"><strong>✍️ Написать историю</strong><span>Творчество и вдохновение</span></button>
+    <button class="suggest" onclick="suggest('Помоги придумать план моего проекта')"><strong>🚀 Создать проект</strong><span>От идеи до плана действий</span></button>
+   </div>
+  </div>
+  <div class="messages" id="messages" style="display:none"></div>
+ </section>
+ <div class="composer-wrap"><div style="width:min(790px,100%)">
+  <div class="composer"><textarea id="input" placeholder="Напиши сообщение..." rows="1" oninput="resizeInput()" onkeydown="handleKey(event)"></textarea><div class="comp-row"><div class="tools"><button class="tool" id="think" onclick="toggleThink()">✧ Рассуждение</button><button class="tool" onclick="document.getElementById('input').focus()" title="Прикрепить файл">＋</button></div><button class="send" id="send" onclick="sendMessage()" aria-label="Отправить"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3"><path d="M5 12 19 5l-4 14-3-6-7-1Z"/><path d="m12 13 7-8"/></svg></button></div></div>
+  <div class="disclaimer">DeepMind AI · подключение к DeepSeek через защищённый сервер</div>
+ </div></div>
+</main></div>
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSettings()"><div class="modal"><button class="close" onclick="closeSettings()">✕</button><h2>Настройки</h2>
+<div class="setting"><div>Режим рассуждения<small>Показывает более вдумчивый режим</small></div><button class="switch" id="swThink" onclick="toggleThink()"></button></div>
+<div class="setting"><div>Анимации<small>Плавное появление элементов</small></div><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+<div class="setting"><div>Тема<small>Тёмная — комфортна вечером</small></div><span>🌙</span></div>
+<p style="color:#8191a8;font-size:12px;margin:16px 0 0">Подключение настоящего ИИ можно добавить через защищённый сервер. Не вставляй API-ключ в этот HTML-файл.</p></div></div>
+<script>
+let chats=[],current=-1,thinking=false;
+const demoReplies=[
+"Хорошая идея! Давай разберём её по шагам.\\n\\n**Сначала** определим главную цель, затем выберем самый простой способ начать. Можно постепенно улучшать результат, добавляя новые функции.",
+"Вот несколько вариантов, которые могут помочь:\\n\\n• Начать с небольшого прототипа\\n• Проверить, как работает основная идея\\n• Добавить оформление и детали\\n• Потом расширить проект\\n\\nЕсли хочешь, можем прямо здесь придумать конкретный план.",
+"Интересный вопрос! Если объяснить проще: это работает благодаря нескольким частям, которые взаимодействуют между собой. Представь, что каждая часть выполняет свою небольшую задачу, а вместе они дают общий результат.",
+"О, можно сделать это намного интереснее! Я бы предложил добавить необычную механику, небольшие секреты и приятные визуальные эффекты. Главное — чтобы всё было удобно и понятно."
+];
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function newChat(){chats.unshift({title:'Новый чат',msgs:[]});current=0;render();document.getElementById('input').focus();closeSide();}
+function closeSide(){document.getElementById('sidebar').classList.remove('open')}
+function toggleSide(){document.getElementById('sidebar').classList.toggle('open')}
+function render(){const hist=document.getElementById('history');hist.innerHTML=chats.map((c,i)=>`<button class="history-item ${i===current?'active':''}" onclick="selectChat(${i})">▢ &nbsp;${escapeHtml(c.title)}</button>`).join('');
+const welcome=document.getElementById('welcome'),msgs=document.getElementById('messages');if(current<0||!chats[current]){welcome.style.display='';msgs.style.display='none';return}welcome.style.display='none';msgs.style.display='flex';msgs.innerHTML=chats[current].msgs.map(m=>messageHTML(m)).join('');document.getElementById('content').scrollTop=document.getElementById('content').scrollHeight}
+function selectChat(i){current=i;render();closeSide()}
+function messageHTML(m){let isUser=m.role==='user';return `<div class="msg ${isUser?'user':'assistant'}"><div class="avatar">${isUser?'Я':'✦'}</div><div><div class="bubble">${escapeHtml(m.text).replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')}</div>${!isUser?'<div class="actions"><button class="smallaction" onclick="copyText(this)">▣ Копировать</button><button class="smallaction" onclick="regen()">↻ Повторить</button></div>':''}</div></div>`}
+function copyText(btn){let text=btn.parentElement.previousElementSibling.innerText;navigator.clipboard?.writeText(text);btn.textContent='✓ Скопировано'}
+function suggest(t){document.getElementById('input').value=t;sendMessage()}
+async function sendMessage(){let inp=document.getElementById('input'),t=inp.value.trim();if(!t)return;if(current<0)newChat();let chat=chats[current];chat.msgs.push({role:'user',text:t});if(chat.title==='Новый чат')chat.title=t.slice(0,28);inp.value='';resizeInput();render();let msgs=document.getElementById('messages');msgs.insertAdjacentHTML('beforeend',`<div class="msg assistant" id="typing"><div class="avatar">✦</div><div class="bubble"><div class="typing"><i></i><i></i><i></i></div></div></div>`);document.getElementById('content').scrollTop=999999;document.getElementById('send').disabled=true;
+try{const history=chat.msgs.map(m=>({role:m.role,content:m.text}));const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,thinking})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка сервера');document.getElementById('typing')?.remove();chat.msgs.push({role:'assistant',text:data.reply});render();}
+catch(err){document.getElementById('typing')?.remove();chat.msgs.push({role:'assistant',text:'Не удалось получить ответ: '+err.message+'\n\nПроверь, что сервер запущен и на Render добавлен DEEPSEEK_API_KEY.'});render();}
+finally{document.getElementById('send').disabled=false;}}
+
+function regen(){if(current<0)return;let c=chats[current];if(c.msgs.length&&c.msgs[c.msgs.length-1].role==='assistant')c.msgs.pop();sendMessageFromLast()}
+function sendMessageFromLast(){let c=chats[current],last=c.msgs[c.msgs.length-1];if(!last||last.role!=='user')return;let inp=document.getElementById('input');inp.value=last.text;sendMessage()}
+function resizeInput(){let el=document.getElementById('input');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,140)+'px'}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}}
+function toggleThink(){thinking=!thinking;document.getElementById('think').classList.toggle('on',thinking);document.getElementById('swThink').classList.toggle('on',thinking)}
+function openSettings(){document.getElementById('overlay').classList.add('show')}
+function closeSettings(){document.getElementById('overlay').classList.remove('show')}
+function showAbout(){alert('DeepMind AI Chat — красивый демо-прототип чат-приложения. Сейчас ответы демонстрационные.')}
+render();
+</script>
+</body></html>
